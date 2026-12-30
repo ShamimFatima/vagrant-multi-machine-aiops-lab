@@ -1,0 +1,18 @@
+Vagrant.configure("2") do |config|
+  config.ssh.username = "vagrant"
+  config.ssh.private_key_path = File.expand_path("../keys/vagrant_lab_key", __dir__)
+  config.ssh.insert_key = false
+
+  config.vm.provider "docker" do |d|
+    d.image = "aiops/vagrant-base:24.04"
+    d.name = "vagrant-sandbox"
+    d.has_ssh = true
+    d.remains_running = true
+  end
+
+  config.vm.provision "shell", inline: <<-SHELL
+    echo "Vagrant provisioning successful"
+    whoami
+    python3 --version
+  SHELL
+end

@@ -1,0 +1,23 @@
+defaults:
+  image: aiops/vagrant-base:24.04
+  network_prefix: "172.30.50"
+  memory: "256m"
+
+nodes:
+  - name: web1
+    ip: "172.30.50.11"
+    ssh_port: 2211
+    memory: "256m"
+
+  - name: web2
+    ip: "172.30.50.12"
+    ssh_port: 2212
+    memory: "256m"
+
+  - name: lb
+    ip: "172.30.50.10"
+    ssh_port: 2210
+    memory: "192m"
+    forwarded_port:
+      guest: 80
+      host: 8080

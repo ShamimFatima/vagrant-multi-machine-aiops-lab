@@ -1,0 +1,11 @@
+.venv/
+.vagrant/
+keys/
+**/vagrant_lab_key
+**/vagrant_lab_key.pub
+__pycache__/
+*.pyc
+*.log
+aiops/results/*.log
+logs/archive/
+.env

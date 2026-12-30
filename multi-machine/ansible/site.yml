@@ -1,0 +1,58 @@
+---
+- name: Configure web servers
+  hosts: web
+  become: true
+  tasks:
+    - name: Install Nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+
+    - name: Deploy web page
+      ansible.builtin.copy:
+        dest: /var/www/html/index.html
+        mode: "0644"
+        content: |
+          <html>
+          <body>
+          <h1>Web Server {{ inventory_hostname }}</h1>
+          <p>Managed by Ansible</p>
+          </body>
+          </html>
+
+    - name: Start Nginx
+      ansible.builtin.shell: |
+        pgrep nginx >/dev/null || nginx
+      changed_when: false
+
+- name: Configure load balancer
+  hosts: loadbalancer
+  become: true
+  tasks:
+    - name: Install Nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+
+    - name: Configure reverse proxy
+      ansible.builtin.copy:
+        dest: /etc/nginx/sites-available/default
+        mode: "0644"
+        content: |
+          server {
+              listen 80 default_server;
+              location / {
+                  proxy_pass http://172.30.50.11:80;
+              }
+          }
+
+    - name: Validate Nginx configuration
+      ansible.builtin.command: nginx -t
+      changed_when: false
+
+    - name: Start Nginx
+      ansible.builtin.shell: |
+        pgrep nginx >/dev/null || nginx
+      changed_when: false

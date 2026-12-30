@@ -1,0 +1,51 @@
+require "yaml"
+
+settings = YAML.load_file(File.join(__dir__, "nodes.yml"))
+defaults = settings.fetch("defaults")
+
+Vagrant.configure("2") do |config|
+  config.trigger.after :up do |trigger|
+    trigger.name = "Post-up smoke test"
+    trigger.run = {inline: "bash scripts/smoke-test.sh"}
+  end
+
+  config.trigger.before :destroy do |trigger|
+    trigger.name = "Archive lifecycle logs"
+    trigger.run = {inline: "bash scripts/archive-logs.sh"}
+  end
+
+  config.ssh.username = "vagrant"
+  config.ssh.private_key_path = File.expand_path("../keys/vagrant_lab_key", __dir__)
+  config.ssh.insert_key = false
+
+  settings.fetch("nodes").each do |node|
+    config.vm.define node.fetch("name") do |machine|
+      machine.vm.provider "docker" do |d|
+        d.image = defaults.fetch("image")
+        d.name = "vagrant-#{node.fetch('name')}"
+        d.has_ssh = true
+        d.remains_running = true
+        d.create_args = ["--memory", node.fetch("memory", defaults.fetch("memory"))]
+      end
+
+      machine.vm.network "private_network", ip: node.fetch("ip")
+
+      if node["forwarded_port"]
+        machine.vm.network "forwarded_port",
+          guest: node["forwarded_port"]["guest"],
+          host: node["forwarded_port"]["host"]
+      end
+
+      machine.vm.provision "shell",
+        path: "scripts/bootstrap.sh"
+
+      machine.vm.provision "shell",
+        path: "scripts/facts.sh",
+        run: "always"
+
+      machine.vm.provision "shell", name: "diagnostics",
+        path: "scripts/diag.sh",
+        run: "never"
+    end
+  end
+end

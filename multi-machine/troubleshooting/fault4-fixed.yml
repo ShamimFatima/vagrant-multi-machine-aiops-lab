@@ -1,0 +1,8 @@
+---
+- hosts: web
+  gather_facts: false
+  vars:
+    missing_lab_variable: "Ansible variable repaired"
+  tasks:
+    - ansible.builtin.debug:
+        msg: "{{ missing_lab_variable }}"
